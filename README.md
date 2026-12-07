@@ -3,7 +3,7 @@
 Servicio ligero para calcular y verificar hashes **SHA-256** de contenido en texto UTF-8. Combina una API REST construida con **FastAPI**, una interfaz web integrada y un servidor **Model Context Protocol (MCP)** montado en la misma aplicación.
 
 <img width="1024" height="709" alt="verificadorhashes" src="https://github.com/user-attachments/assets/f427f793-168c-43d1-a6e7-6db3c56e1992" />
-![Interfaz web de Artifact Integrity](docs/preview.png)
+
 
 ## Características
 
