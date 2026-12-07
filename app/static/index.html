@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0d12">
+    <title>Artifact Integrity — SHA-256</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0b0d12;
+        color: #eef0f6;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --muted: #8d93a3;
+        --line: #252936;
+        --panel: #12151d;
+        --accent: #a78bfa;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 50% -20%, rgba(119, 87, 206, .19), transparent 55%),
+          #0b0d12;
+      }
+
+      button, textarea, input { font: inherit; }
+
+      .shell { width: min(100% - 40px, 980px); margin: 0 auto; }
+
+      header {
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(255, 255, 255, .07);
+      }
+
+      .brand { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 650; letter-spacing: -.02em; }
+      .brand-mark {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 1px solid rgba(167, 139, 250, .28);
+        border-radius: 10px;
+        background: rgba(167, 139, 250, .1);
+        color: #c4b5fd;
+      }
+
+      .api-status { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+      .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #777d8c; box-shadow: 0 0 10px currentColor; }
+      .api-status.online { color: #86efac; }
+      .api-status.online .status-dot { background: #4ade80; }
+      .api-status.offline { color: #fca5a5; }
+      .api-status.offline .status-dot { background: #f87171; }
+
+      main { padding: 66px 0 80px; }
+      .intro { max-width: 660px; margin: 0 auto 34px; text-align: center; }
+      .eyebrow { color: #b7a4fb; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+      h1 { margin: 14px 0 12px; font-size: clamp(32px, 5vw, 46px); line-height: 1.08; letter-spacing: -.055em; }
+      .intro p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+      .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .82fr); gap: 16px; align-items: start; }
+      .card { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(18, 21, 29, .92); box-shadow: 0 18px 60px rgba(0, 0, 0, .2); }
+      .card-head { min-height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; border-bottom: 1px solid var(--line); }
+      .card-title { font-size: 12px; font-weight: 650; }
+      .hint { color: var(--muted); font-size: 11px; }
+      .form-body { padding: 18px; }
+      label { display: block; margin-bottom: 9px; color: #c5c9d4; font-size: 12px; font-weight: 600; }
+      .optional { color: #777e8e; font-weight: 400; }
+      textarea, input {
+        width: 100%;
+        border: 1px solid #2a2f3d;
+        border-radius: 9px;
+        outline: none;
+        background: #0d1017;
+        color: #eef0f6;
+        transition: border-color .16s, box-shadow .16s;
+      }
+      textarea { min-height: 190px; resize: vertical; padding: 13px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.65; }
+      input { height: 42px; padding: 0 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+      textarea::placeholder, input::placeholder { color: #555b69; }
+      textarea:focus, input:focus { border-color: #8b70d8; box-shadow: 0 0 0 3px rgba(167, 139, 250, .1); }
+      .expected-field { margin-top: 20px; }
+      .submit {
+        width: 100%;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        margin-top: 20px;
+        border: 1px solid #b5a0ff;
+        border-radius: 9px;
+        background: #a78bfa;
+        color: #171126;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 700;
+        transition: background .16s, transform .16s;
+      }
+      .submit:hover { background: #b8a4ff; }
+      .submit:active { transform: translateY(1px); }
+      .submit:disabled { cursor: wait; opacity: .7; }
+
+      .result-card { min-height: 342px; }
+      .result-body { padding: 20px 18px; }
+      .result-label { margin-bottom: 10px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+      .hash-box { min-height: 75px; padding: 13px; border: 1px solid #292e3b; border-radius: 9px; background: #0d1017; }
+      .hash-value { overflow-wrap: anywhere; color: #d7d0f4; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 1.7; }
+      .hash-placeholder { color: #555b69; font-size: 12px; }
+      .copy-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: 10px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #b8a4ff;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .copy-button:disabled { cursor: default; opacity: .45; }
+      .divider { height: 1px; margin: 19px 0; background: var(--line); }
+      .verification { min-height: 43px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1px solid #303441; border-radius: 9px; background: #171a22; color: #aeb3c0; font-size: 12px; font-weight: 600; }
+      .verification .state-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #858b99; }
+      .verification.match { border-color: rgba(74, 222, 128, .22); background: rgba(34, 91, 56, .17); color: #86efac; }
+      .verification.match .state-dot { background: #4ade80; }
+      .verification.mismatch { border-color: rgba(248, 113, 113, .24); background: rgba(113, 40, 48, .18); color: #fca5a5; }
+      .verification.mismatch .state-dot { background: #f87171; }
+      .verified-value { margin-top: 9px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+      .error-message { min-height: 18px; margin: 12px 0 0; color: #fca5a5; font-size: 11px; line-height: 1.5; }
+
+      @media (max-width: 720px) {
+        main { padding-top: 48px; }
+        .workspace { grid-template-columns: 1fr; }
+        .result-card { min-height: auto; }
+      }
+      @media (max-width: 420px) {
+        .shell { width: min(100% - 28px, 980px); }
+        header { height: 66px; }
+        .brand { gap: 8px; font-size: 12px; }
+        .api-status { font-size: 11px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3 19 6v5c0 4.5-2.9 8-7 10-4.1-2-7-5.5-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.6"/>
+              <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span>Artifact Integrity</span>
+        </div>
+        <div class="api-status" id="api-status" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="api-status-label">Comprobando API...</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div class="eyebrow">Verificación de integridad</div>
+          <h1>Tu contenido, verificado.</h1>
+          <p>Calcula el hash SHA-256 de cualquier texto y compáralo con un valor esperado.</p>
+        </section>
+
+        <div class="workspace">
+          <section class="card" aria-labelledby="input-title">
+            <div class="card-head">
+              <span class="card-title" id="input-title">Entrada</span>
+              <span class="hint">SHA-256 · UTF-8</span>
+            </div>
+            <form class="form-body" id="hash-form">
+              <label for="text-input">Contenido</label>
+              <textarea id="text-input" placeholder="Escribe o pega el contenido que quieres analizar..."></textarea>
+              <div class="expected-field">
+                <label for="expected-input">Hash esperado <span class="optional">(opcional)</span></label>
+                <input id="expected-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Pega aquí el SHA-256 esperado">
+              </div>
+              <button class="submit" id="submit-button" type="submit">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                Calcular hash
+              </button>
+            </form>
+          </section>
+
+          <section class="card result-card" aria-labelledby="result-title">
+            <div class="card-head">
+              <span class="card-title" id="result-title">Resultado</span>
+              <span class="hint">Digest hexadecimal</span>
+            </div>
+            <div class="result-body">
+              <div class="result-label">SHA-256 calculado</div>
+              <div class="hash-box">
+                <div class="hash-value hash-placeholder" id="hash-value">El hash aparecerá aquí</div>
+              </div>
+              <button class="copy-button" id="copy-button" type="button" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.6"/>
+                </svg>
+                <span>Copiar hash</span>
+              </button>
+              <div class="divider"></div>
+              <div class="result-label">Estado de verificación</div>
+              <div class="verification" id="verification" role="status" aria-live="polite">
+                <span class="state-dot" aria-hidden="true"></span>
+                <span id="verification-label">Sin comparar</span>
+              </div>
+              <div class="verified-value">verified: <span id="verified-value">null</span></div>
+              <p class="error-message" id="error-message" role="alert"></p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const apiStatus = document.getElementById("api-status");
+      const apiStatusLabel = document.getElementById("api-status-label");
+      const form = document.getElementById("hash-form");
+      const textInput = document.getElementById("text-input");
+      const expectedInput = document.getElementById("expected-input");
+      const submitButton = document.getElementById("submit-button");
+      const hashValue = document.getElementById("hash-value");
+      const copyButton = document.getElementById("copy-button");
+      const verification = document.getElementById("verification");
+      const verificationLabel = document.getElementById("verification-label");
+      const verifiedValue = document.getElementById("verified-value");
+      const errorMessage = document.getElementById("error-message");
+
+      async function checkApiHealth() {
+        try {
+          const response = await fetch("/health");
+          if (!response.ok) throw new Error("Health check failed");
+          const health = await response.json();
+          if (health.status !== "ok") throw new Error("API is not healthy");
+          apiStatus.classList.add("online");
+          apiStatus.classList.remove("offline");
+          apiStatusLabel.textContent = "API activa";
+        } catch {
+          apiStatus.classList.add("offline");
+          apiStatus.classList.remove("online");
+          apiStatusLabel.textContent = "API no disponible";
+        }
+      }
+
+      function setVerificationState(verified) {
+        verification.classList.remove("match", "mismatch");
+        verifiedValue.textContent = String(verified);
+        if (verified === true) {
+          verification.classList.add("match");
+          verificationLabel.textContent = "Coincide";
+        } else if (verified === false) {
+          verification.classList.add("mismatch");
+          verificationLabel.textContent = "No coincide";
+        } else {
+          verificationLabel.textContent = "Sin comparar";
+        }
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        submitButton.disabled = true;
+        submitButton.textContent = "Calculando...";
+        errorMessage.textContent = "";
+        hashValue.textContent = "Calculando hash...";
+        hashValue.classList.add("hash-placeholder");
+        copyButton.disabled = true;
+        setVerificationState(null);
+
+        try {
+          let response;
+          try {
+            response = await fetch("/api/v1/hash/text", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                text: textInput.value,
+                expected_sha256: expectedInput.value.trim() || null
+              })
+            });
+          } catch {
+            throw new Error("Error de red: no se pudo conectar con la API.");
+          }
+
+          let result;
+          try {
+            result = await response.json();
+          } catch {
+            if (!response.ok) {
+              throw new Error(`Error HTTP ${response.status}: ${response.statusText || "respuesta no válida"}.`);
+            }
+            throw new Error("La API devolvió una respuesta no válida.");
+          }
+          if (!response.ok) {
+            const detail = result.detail;
+            const message = typeof detail === "string"
+              ? detail
+              : Array.isArray(detail)
+                ? detail.map((item) => typeof item === "string" ? item : item.msg || JSON.stringify(item)).join("; ")
+                : "No se pudo calcular el hash.";
+            throw new Error(`Error HTTP ${response.status}: ${message}`);
+          }
+          if (typeof result.sha256 !== "string" || ![true, false, null].includes(result.verified)) {
+            throw new Error("La respuesta de la API no tiene el formato esperado.");
+          }
+          hashValue.textContent = result.sha256;
+          hashValue.classList.remove("hash-placeholder");
+          copyButton.disabled = false;
+          setVerificationState(result.verified);
+        } catch (error) {
+          hashValue.textContent = "No se pudo obtener el hash";
+          setVerificationState(null);
+          errorMessage.textContent = error instanceof Error ? error.message : "Error inesperado.";
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = "Calcular hash";
+        }
+      });
+
+      copyButton.addEventListener("click", async () => {
+        if (copyButton.disabled) return;
+        try {
+          await navigator.clipboard.writeText(hashValue.textContent);
+          copyButton.querySelector("span").textContent = "Copiado";
+          window.setTimeout(() => {
+            copyButton.querySelector("span").textContent = "Copiar hash";
+          }, 1600);
+        } catch {
+          errorMessage.textContent = "No se pudo copiar. Comprueba los permisos del portapapeles.";
+        }
+      });
+
+      checkApiHealth();
+    </script>
+  </body>
+</html>

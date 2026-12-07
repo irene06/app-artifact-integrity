@@ -1,0 +1,16 @@
+# Entorno virtual y cachés de Python / pytest
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Variables de entorno y archivos locales
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
