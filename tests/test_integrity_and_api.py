@@ -3,7 +3,7 @@ import hashlib
 import pytest
 from fastapi.testclient import TestClient
 
-from app.integrity import sha256_bytes, verify_sha256
+from app.integrity import sha256_bytes, sha256_file, verify_sha256
 from app.main import app
 
 
@@ -23,6 +23,35 @@ def test_sha256_bytes_calculates_utf8_text_with_accents_and_newlines():
 
 def test_sha256_bytes_calculates_empty_text():
     assert sha256_bytes(b"") == hashlib.sha256(b"").hexdigest()
+
+
+def test_sha256_file_calculates_hash_using_positive_chunk_size(tmp_path):
+    content = b"artifact integrity"
+    file_path = tmp_path / "artifact.bin"
+    file_path.write_bytes(content)
+
+    result = sha256_file(file_path, chunk_size=4)
+
+    assert result["size_bytes"] == len(content)
+    assert result["sha256"] == hashlib.sha256(content).hexdigest()
+
+
+@pytest.mark.parametrize("chunk_size", [0, -1])
+def test_sha256_file_rejects_non_positive_chunk_size(tmp_path, chunk_size):
+    file_path = tmp_path / "artifact.bin"
+    file_path.write_bytes(b"content")
+
+    with pytest.raises(ValueError, match="chunk_size debe ser un entero positivo"):
+        sha256_file(file_path, chunk_size=chunk_size)
+
+
+@pytest.mark.parametrize("chunk_size", [True, 1.5, "2"])
+def test_sha256_file_rejects_non_integer_chunk_size(tmp_path, chunk_size):
+    file_path = tmp_path / "artifact.bin"
+    file_path.write_bytes(b"content")
+
+    with pytest.raises(TypeError, match="chunk_size debe ser un entero"):
+        sha256_file(file_path, chunk_size=chunk_size)
 
 
 def test_verify_sha256_returns_true_when_hashes_match():
