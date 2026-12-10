@@ -41,6 +41,20 @@ def sha256_file(file_path: str | Path, chunk_size: int = 65536) -> dict[str, int
     }
 
 
+def validate_sha256_hex(value: str) -> None:
+    """Valida que un valor sea un SHA-256 hexadecimal de 64 caracteres."""
+    if (
+        not isinstance(value, str)
+        or len(value) != 64
+        or any(character not in "0123456789abcdefABCDEF" for character in value)
+    ):
+        raise ValueError(
+            "El hash SHA-256 debe contener exactamente 64 caracteres hexadecimales."
+        )
+
+
 def verify_sha256(actual_hex: str, expected_hex: str) -> bool:
-    """Compara dos hashes hexadecimales de forma constante para evitar timing leaks."""
-    return hmac.compare_digest(actual_hex.strip().lower(), expected_hex.strip().lower())
+    """Valida y compara hashes SHA-256 hexadecimales de forma constante."""
+    validate_sha256_hex(actual_hex)
+    validate_sha256_hex(expected_hex)
+    return hmac.compare_digest(actual_hex.lower(), expected_hex.lower())

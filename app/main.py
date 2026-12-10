@@ -3,11 +3,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from starlette.responses import FileResponse
 
-from app.integrity import sha256_bytes, verify_sha256
+from app.integrity import sha256_bytes, validate_sha256_hex, verify_sha256
 from app.mcp_server import create_mcp_server
+from app.security import RequestProtectionMiddleware
 
 mcp = create_mcp_server()
 mcp_app = mcp.http_app(path="/")
@@ -17,12 +18,20 @@ app = FastAPI(
     version="0.1.0",
     lifespan=mcp_app.lifespan,
 )
+app.add_middleware(RequestProtectionMiddleware)
 INDEX_FILE = (Path(__file__).parent / "static" / "index.html").resolve()
 
 
 class HashTextRequest(BaseModel):
     text: str
     expected_sha256: str | None = None
+
+    @field_validator("expected_sha256")
+    @classmethod
+    def validate_expected_sha256(cls, value: str | None) -> str | None:
+        if value is not None:
+            validate_sha256_hex(value)
+        return value
 
 
 @app.get("/", include_in_schema=False)

@@ -1,0 +1,5 @@
+fastapi>=0.165,<0.166
+fastmcp>=4.2,<4.3
+pydantic>=2.14,<2.15
+starlette>=1.10,<1.11
+uvicorn>=0.56,<0.57
